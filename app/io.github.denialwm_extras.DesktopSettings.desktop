@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Denial Desktop Settings
+Comment=Manage your desktop and device settings
+Exec=denial-desktop-settings
+Terminal=false
+Icon=preferences-system
+Categories=Settings;DesktopSettings;
+StartupNotify=true
+StartupWMClass=io.github.denialwm_extras.DesktopSettings

@@ -1,0 +1,57 @@
+# Where tools/install puts things and tools/uninstall finds them. Sourced.
+# The app ignores XDG folders that are not absolute, as the standard says.
+folder() { if [[ ${1-} == /* ]]; then printf %s "$1"; else printf %s "$2"; fi; }
+: "${HOME:?}"
+program=$(folder "${XDG_BIN_HOME-}" "$HOME/.local/bin")/denial-desktop-settings
+entries=$(folder "${XDG_DATA_HOME-}" "$HOME/.local/share")/applications
+state=$(folder "${XDG_STATE_HOME-}" "$HOME/.local/state")/denial-desktop-settings
+own_entry=io.github.denialwm_extras.DesktopSettings.desktop
+stock_entry=org.denialwm.Settings.desktop
+# A Settings entry the user had before, until it goes back.
+kept=$state/$stock_entry
+mark=X-DenialDesktopSettings=true
+
+# The line that has the shell's own buttons open this app, and what a login
+# reads. The end of the line says whose it is, and whether the file is too.
+line_mark='# denial-desktop-settings'
+login_files=("$HOME/.profile" "$HOME/.bash_profile" "$HOME/.bash_login"
+  "${ZDOTDIR:-$HOME}/.zprofile")
+login_file() {
+  case ${SHELL-} in
+    */zsh) printf %s "${login_files[3]}" ;;
+    */bash)
+      # The first of these is the only one it reads.
+      local file
+      for file in "${login_files[@]:1:2}"; do
+        [[ -e $file ]] && { printf %s "$file"; return; }
+      done
+      printf %s "${login_files[0]}"
+      ;;
+    *) printf %s "${login_files[0]}" ;;
+  esac
+}
+# Takes our line out of every file a login reads. Written in place: the file
+# can be a link into the user's dotfiles.
+unhook() {
+  local file left
+  for file in "${login_files[@]}"; do
+    [[ -f $file ]] && grep -qF -- "$line_mark" "$file" || continue
+    left=$(grep -vF -- "$line_mark" "$file" && printf x || printf x)
+    if [[ $left == x ]] && grep -qF -- "$line_mark, new file" "$file"; then
+      rm -f -- "$file"
+    else
+      printf %s "${left%x}" > "$file"
+    fi
+  done
+}
+
+# Whether tools/install wrote this entry.
+marked() { [[ -f $1 ]] && grep -qxF -- "$mark" "$1"; }
+
+# Removes our Settings entry; the user's own, if there was one, goes back.
+give_back() {
+  rm -f -- "$entries/$stock_entry"
+  if [[ -e $kept || -L $kept ]]; then
+    mv -- "$kept" "$entries/$stock_entry"
+  fi
+}

@@ -1,0 +1,4 @@
+/.build/
+/plugin/.dart_tool/
+/plugin/pubspec_overrides.yaml
+/plugin/pubspec.lock

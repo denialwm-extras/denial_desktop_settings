@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Installs Denial Desktop Settings for the user who runs it, and makes the
+# launchers that open Denial's own Settings entry open it instead. Nothing
+# outside the user's own folders is touched; tools/uninstall undoes it all.
+set -euo pipefail
+usage() {
+  cat <<'TEXT'
+Usage: tools/install [--shell | --keep-stock] [BINARY]
+
+BINARY        what tools/build-app built; .build/release or else .build/debug
+              unless given
+--shell       also have the shell's own buttons and shortcuts open it, from the
+              next login on: adds one line to the file your login reads
+--keep-stock  only add Denial Desktop Settings; launchers of Denial's own
+              Settings keep opening that
+TEXT
+}
+fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+project=$(cd -- "$(dirname -- "$0")/.." && pwd)
+redirect=yes
+shell=no
+binary=
+for argument; do
+  case $argument in
+    --keep-stock) redirect=no ;;
+    --shell) shell=yes ;;
+    -h | --help) usage; exit ;;
+    -*) usage >&2; exit 2 ;;
+    *) [[ -z $binary ]] || { usage >&2; exit 2; }; binary=$argument ;;
+  esac
+done
+[[ $shell == no || $redirect == yes ]] || { usage >&2; exit 2; }
+[[ $EUID != 0 ]] || fail 'Run this as the user it is for, not as root.'
+if [[ -z $binary ]]; then
+  for built in "$project"/.build/{release,debug}/denial-desktop-settings; do
+    [[ -x $built ]] && { binary=$built; break; }
+  done
+fi
+[[ -n $binary && -f $binary && -x $binary ]] ||
+  fail 'There is no built app. Build it first with tools/build-app.'
+
+. "$project/tools/places"
+# Denial reads the command of an entry as plain words.
+[[ $program =~ ^/[A-Za-z0-9._/@+-]+$ ]] ||
+  fail "A launcher entry cannot name this path: $program"
+
+entry() { # NAME ICON
+  sed -e "s|^Name=.*|Name=$1|" -e "s|^Icon=.*|Icon=$2|" \
+    -e "s|^Exec=.*|TryExec=$program\nExec=$program|" \
+    "$project/app/$own_entry"
+  printf '%s\n' "$mark"
+}
+# Whole or not at all, also while the app runs.
+put() { # MODE FILE, from standard input
+  mkdir -p -- "$(dirname -- "$2")"
+  local part
+  part=$(mktemp -- "$2.XXXXXX")
+  cat > "$part"
+  chmod "$1" "$part"
+  mv -f -- "$part" "$2"
+}
+
+put 755 "$program" < "$binary"
+entry 'Denial Desktop Settings' preferences-system | put 644 "$entries/$own_entry"
+if [[ $redirect == yes ]]; then
+  override=$entries/$stock_entry
+  if [[ -e $override || -L $override ]] && ! marked "$override"; then
+    [[ ! -e $kept && ! -L $kept ]] ||
+      fail "An earlier entry is already kept in $kept. Move one of them away."
+    mkdir -p -- "$(dirname -- "$kept")"
+    mv -- "$override" "$kept"
+    echo "Kept your own Settings entry in $kept"
+  fi
+  entry Settings org.denialwm.Settings | put 644 "$override"
+else
+  if marked "$entries/$stock_entry"; then give_back; fi
+  unhook
+fi
+if [[ $shell == yes ]]; then
+  unhook
+  login=$(login_file)
+  whose=$line_mark
+  if [[ ! -e $login ]]; then
+    whose="$line_mark, new file"
+  elif [[ -s $login && -n $(tail -c 1 -- "$login") ]]; then
+    echo >> "$login"
+  fi
+  printf 'if [ -x "%s" ]; then export DENIAL_SETTINGS_BINARY="%s"; fi %s\n' \
+    "$program" "$program" "$whose" >> "$login"
+  echo "Added one line to $login. Log out and in for the shell's own buttons."
+fi
+echo "Installed $program"
+echo 'Open Denial Desktop Settings from the app launcher. To undo: tools/uninstall'

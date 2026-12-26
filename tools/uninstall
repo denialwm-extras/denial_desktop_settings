@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Undoes tools/install: launchers open Denial's own Settings again. The pins
+# and recent changes the app keeps stay, unless --purge is given.
+set -euo pipefail
+case ${1-} in
+  '' | --purge) ;;
+  *) echo 'Usage: tools/uninstall [--purge]' >&2; exit 2 ;;
+esac
+. "$(cd -- "$(dirname -- "$0")" && pwd)/places"
+if marked "$entries/$stock_entry"; then
+  give_back
+fi
+unhook
+rm -f -- "$entries/$own_entry" "$program"
+if [[ ${1-} == --purge ]]; then
+  rm -f -- "$state/presentation.json"
+fi
+rmdir -- "$state" 2>/dev/null || true
+# The shell of this login may still start that program: until the next login it
+# finds Denial's own Settings there.
+if [[ ${DENIAL_SETTINGS_BINARY-} == "$program" ]] &&
+  stock=$(command -v denial-settings); then
+  ln -s -- "$stock" "$program"
+  echo "Left a link to Denial's own Settings in $program for this login."
+  echo 'Run tools/uninstall again after you log in again to remove it.'
+fi
+echo "Removed Denial Desktop Settings. Launchers open Denial's own Settings again."

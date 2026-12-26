@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# != 3 || ! $3 =~ ^(build|release|test|check|verify)$ ]]; then
+  echo "Usage: tools/build-app DENIAL_APPS_SOURCE GPUI_SOURCE {build|release|test|check|verify}" >&2
+  exit 2
+fi
+project=$(cd -- "$(dirname -- "$0")/.." && pwd)
+apps=$(realpath -- "$1")
+gpui=$(realpath -- "$2")
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+mkdir -p "$stage/denial-apps/apps" "$stage/denial-apps/libraries"
+cp "$apps/Cargo.toml" "$stage/denial-apps/"
+cp -a "$apps/apps/polkit" "$stage/denial-apps/apps/"
+cp -a "$apps/libraries/." "$stage/denial-apps/libraries/"
+ln -s "$gpui" "$stage/gpui"
+cp -a "$project/app" "$stage/denial-apps/apps/settings"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$project/.build}"
+cd "$stage/denial-apps/apps/settings"
+
+tests() {
+  dbus-run-session -- cargo test --locked -j 2 -p settings -- --test-threads=2
+  # These open the app's window on GPUI's test platform. It gets folders and
+  # buses of its own: nothing of this machine's Denial is read or changed. The
+  # plugin manager named here is an empty file, so it prepares no build kit.
+  local alone=$stage/session
+  mkdir -p "$alone"/{home,config,data,state,cache}
+  mkdir -m 700 "$alone/run"
+  : > "$alone/denial-plugins"
+  env -u WAYLAND_DISPLAY -u DISPLAY \
+    CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
+    HOME="$alone/home" XDG_CONFIG_HOME="$alone/config" XDG_DATA_HOME="$alone/data" \
+    XDG_STATE_HOME="$alone/state" XDG_CACHE_HOME="$alone/cache" XDG_RUNTIME_DIR="$alone/run" \
+    DENIAL_SOCKET="$alone/run/none" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$alone/run/none" \
+    DENIAL_PLUGINS_BINARY="$alone/denial-plugins" \
+    dbus-run-session -- cargo test --locked -j 2 -p settings window_tests -- \
+    --ignored --test-threads=2
+}
+case $3 in
+  verify)
+    cargo build --locked -j 2 -p settings
+    tests
+    ;;
+  test)
+    tests
+    ;;
+  release)
+    cargo build --release --locked -j 2 -p settings
+    ;;
+  *)
+    cargo "$3" --locked -j 2 -p settings
+    ;;
+esac
