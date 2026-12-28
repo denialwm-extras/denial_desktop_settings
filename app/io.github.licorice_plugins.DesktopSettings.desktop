@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Denial Desktop Settings
+Name=Desktop Settings for Denial
 Comment=Manage your desktop and device settings
-Exec=denial-desktop-settings
+Exec=licorice-desktop-settings
 Terminal=false
 Icon=preferences-system
 Categories=Settings;DesktopSettings;
 StartupNotify=true
-StartupWMClass=io.github.denialwm_extras.DesktopSettings
+StartupWMClass=io.github.licorice_plugins.DesktopSettings

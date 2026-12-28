@@ -1,14 +1,15 @@
 //! Desktop navigation and Quick settings. The catalog and its renderers
 //! remain shared with the phone view.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock};
 
-use denial_look::HOVER_FILL;
 use denial_look::mobile::TOUCH;
+use denial_look::{Appearance, HOVER_FILL};
 use denial_look_gpui::{Icon, color, control_fill, icon, solid};
 use gpui::{
-    Context, Div, FontWeight, MouseButton, ObjectFit, SharedString, div, img, linear_color_stop,
-    linear_gradient, prelude::*, px,
+    Context, Div, FontWeight, Image, ImageFormat, MouseButton, ObjectFit, SharedString, div, img,
+    linear_color_stop, linear_gradient, prelude::*, px,
 };
 use serde::{Deserialize, Serialize};
 
@@ -17,6 +18,25 @@ use super::phone_home::Device;
 use super::{Layer, Screen, Settings, wallpapers::Target};
 use crate::wording::say;
 use crate::{catalog, denial, wallpaper};
+
+/// The title bar's mark is smaller in a window this wide or narrower.
+const NARROW_BAR: f32 = 440.;
+
+/// The Licorice Plugins mark for the resolved appearance, its colours as the
+/// file has them: `svg()` would paint it in one.
+fn brand_mark(appearance: Appearance) -> Arc<Image> {
+    static DARK: LazyLock<Arc<Image>> =
+        LazyLock::new(|| mark(include_bytes!("../../assets/licorice-mark-small-dark.svg")));
+    static LIGHT: LazyLock<Arc<Image>> =
+        LazyLock::new(|| mark(include_bytes!("../../assets/licorice-mark-small.svg")));
+    fn mark(bytes: &[u8]) -> Arc<Image> {
+        Arc::new(Image::from_bytes(ImageFormat::SVG, bytes.to_vec()))
+    }
+    match appearance {
+        Appearance::Dark => DARK.clone(),
+        Appearance::Light => LIGHT.clone(),
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Category {
@@ -125,32 +145,39 @@ pub(super) struct Desktop {
 }
 
 impl Desktop {
-    fn path() -> Option<PathBuf> {
-        let state = std::env::var_os("XDG_STATE_HOME")
+    /// The folder for the state of apps.
+    fn state() -> Option<PathBuf> {
+        std::env::var_os("XDG_STATE_HOME")
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
             .or_else(|| {
                 std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state"))
-            })?;
-        Some(
-            state
-                .join("denial-desktop-settings")
-                .join("presentation.json"),
-        )
+            })
     }
 
     pub(super) fn load() -> Self {
-        Self::path()
-            .and_then(|path| std::fs::read(path).ok())
+        Self::state()
+            .map(|state| Self::load_from(&state))
+            .unwrap_or_default()
+    }
+
+    /// What this app saved, or what it saved under the name it had before.
+    fn load_from(state: &Path) -> Self {
+        ["licorice-desktop-settings", "denial-desktop-settings"]
+            .iter()
+            .find_map(|name| std::fs::read(state.join(name).join("presentation.json")).ok())
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default()
     }
 
     fn save(&self) -> std::io::Result<()> {
-        let Some(path) = Self::path() else {
-            return Ok(());
-        };
-        std::fs::create_dir_all(path.parent().expect("presentation directory"))?;
+        Self::state().map_or(Ok(()), |state| self.save_to(&state))
+    }
+
+    fn save_to(&self, state: &Path) -> std::io::Result<()> {
+        let folder = state.join("licorice-desktop-settings");
+        std::fs::create_dir_all(&folder)?;
+        let path = folder.join("presentation.json");
         let pending = path.with_extension("tmp");
         std::fs::write(&pending, serde_json::to_vec(self)?)?;
         std::fs::rename(pending, path)
@@ -281,7 +308,7 @@ impl Settings {
             .min_w_0()
             .truncate()
             .font_weight(FontWeight::BOLD)
-            .child("Denial Settings");
+            .child("Desktop Settings for Denial");
         let name = if phone {
             name.pl(px(6.))
                 .child(icon(Icon::Settings, px(18.), solid(look.accent_text)).flex_none())
@@ -295,8 +322,11 @@ impl Settings {
                         .child("Phone view"),
                 )
         } else {
-            name.pl(px(6.))
-                .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
+            let narrow = self.window_pixels.0 as f32 / self.scale <= NARROW_BAR;
+            let (mark, gap) = if narrow { (19., 5.) } else { (27., 8.) };
+            name.on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
+                .gap(px(gap))
+                .child(img(brand_mark(look.appearance)).size(px(mark)).flex_none())
                 .child(label)
                 .child(
                     badge
@@ -1265,5 +1295,30 @@ mod tests {
         desktop.toggle_pin("display");
         desktop.toggle_pin("display");
         assert!(desktop.pinned.is_empty());
+    }
+
+    #[test]
+    fn pins_kept_under_the_earlier_name_come_along_once() {
+        let state = std::env::temp_dir().join(format!("licorice-pins-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&state);
+        let old = state.join("denial-desktop-settings");
+        std::fs::create_dir_all(&old).unwrap();
+        assert!(Desktop::load_from(&state).pinned.is_empty());
+        std::fs::write(
+            old.join("presentation.json"),
+            r#"{"collapsed":true,"pinned":["display"],"recent":["Theme"]}"#,
+        )
+        .unwrap();
+
+        let mut desktop = Desktop::load_from(&state);
+        assert!(desktop.collapsed);
+        assert_eq!(desktop.pinned, ["display"]);
+        assert_eq!(desktop.recent, ["Theme"]);
+
+        // From the first save on, the new file alone counts.
+        desktop.toggle_pin("display");
+        desktop.save_to(&state).unwrap();
+        assert!(Desktop::load_from(&state).pinned.is_empty());
+        std::fs::remove_dir_all(&state).unwrap();
     }
 }

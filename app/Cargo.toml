@@ -6,7 +6,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [[bin]]
-name = "denial-desktop-settings"
+name = "licorice-desktop-settings"
 path = "src/main.rs"
 
 [dependencies]

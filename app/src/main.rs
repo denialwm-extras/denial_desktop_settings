@@ -229,7 +229,7 @@ async fn open_window(
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_background: WindowBackgroundAppearance::Transparent,
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Denial Settings".into()),
+                    title: Some("Desktop Settings for Denial".into()),
                     appears_transparent: true,
                     ..Default::default()
                 }),

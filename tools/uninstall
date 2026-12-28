@@ -7,21 +7,24 @@ case ${1-} in
   *) echo 'Usage: tools/uninstall [--purge]' >&2; exit 2 ;;
 esac
 . "$(cd -- "$(dirname -- "$0")" && pwd)/places"
+bring_state
 if marked "$entries/$stock_entry"; then
   give_back
 fi
 unhook
 rm -f -- "$entries/$own_entry" "$program"
+stock=$(command -v denial-settings) || stock=
+remove_old "$stock"
 if [[ ${1-} == --purge ]]; then
-  rm -f -- "$state/presentation.json"
+  rm -f -- "$state/presentation.json" "$old_state/presentation.json"
 fi
-rmdir -- "$state" 2>/dev/null || true
+rmdir -- "$state" "$old_state" 2>/dev/null || true
 # The shell of this login may still start that program: until the next login it
 # finds Denial's own Settings there.
-if [[ ${DENIAL_SETTINGS_BINARY-} == "$program" ]] &&
-  stock=$(command -v denial-settings); then
-  ln -s -- "$stock" "$program"
-  echo "Left a link to Denial's own Settings in $program for this login."
+if [[ -n $stock && (${DENIAL_SETTINGS_BINARY-} == "$program" ||
+  ${DENIAL_SETTINGS_BINARY-} == "$old_program") ]]; then
+  [[ $DENIAL_SETTINGS_BINARY == "$old_program" ]] || ln -s -- "$stock" "$program"
+  echo "Left a link to Denial's own Settings in $DENIAL_SETTINGS_BINARY for this login."
   echo 'Run tools/uninstall again after you log in again to remove it.'
 fi
-echo "Removed Denial Desktop Settings. Launchers open Denial's own Settings again."
+echo "Removed Desktop Settings for Denial. Launchers open Denial's own Settings again."

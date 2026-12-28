@@ -1,5 +1,5 @@
-name: denial_desktop_settings
-description: Keep Denial Desktop Settings floating on desktop workspaces.
+name: licorice_desktop_settings
+description: Keep Desktop Settings for Denial floating on desktop workspaces.
 publish_to: none
 version: 0.1.0
 environment:
@@ -16,6 +16,6 @@ dev_dependencies:
     sdk: flutter
 denial_plugin:
   schema: 1
-  name: Desktop Settings
+  name: Desktop Settings for Denial
   provides:
     - contract: package:denial_flutter_sdk/window_rules.dart#ShellWindowRules

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Denial Desktop Settings for the user who runs it, and makes the
+# Installs Desktop Settings for Denial for the user who runs it, and makes the
 # launchers that open Denial's own Settings entry open it instead. Nothing
 # outside the user's own folders is touched; tools/uninstall undoes it all.
 set -euo pipefail
@@ -11,7 +11,7 @@ BINARY        what tools/build-app built; .build/release or else .build/debug
               unless given
 --shell       also have the shell's own buttons and shortcuts open it, from the
               next login on: adds one line to the file your login reads
---keep-stock  only add Denial Desktop Settings; launchers of Denial's own
+--keep-stock  only add Desktop Settings for Denial; launchers of Denial's own
               Settings keep opening that
 TEXT
 }
@@ -33,7 +33,7 @@ done
 [[ $shell == no || $redirect == yes ]] || { usage >&2; exit 2; }
 [[ $EUID != 0 ]] || fail 'Run this as the user it is for, not as root.'
 if [[ -z $binary ]]; then
-  for built in "$project"/.build/{release,debug}/denial-desktop-settings; do
+  for built in "$project"/.build/{release,debug}/licorice-desktop-settings; do
     [[ -x $built ]] && { binary=$built; break; }
   done
 fi
@@ -61,8 +61,15 @@ put() { # MODE FILE, from standard input
   mv -f -- "$part" "$2"
 }
 
+# A login line under the earlier name moves to the new one.
+for login in "${login_files[@]}"; do
+  if [[ $redirect == yes && -f $login ]] && grep -qF -- "$old_line_mark" "$login"; then
+    shell=yes
+  fi
+done
+bring_state
 put 755 "$program" < "$binary"
-entry 'Denial Desktop Settings' preferences-system | put 644 "$entries/$own_entry"
+entry 'Desktop Settings for Denial' preferences-system | put 644 "$entries/$own_entry"
 if [[ $redirect == yes ]]; then
   override=$entries/$stock_entry
   if [[ -e $override || -L $override ]] && ! marked "$override"; then
@@ -90,5 +97,9 @@ if [[ $shell == yes ]]; then
     "$program" "$program" "$whose" >> "$login"
   echo "Added one line to $login. Log out and in for the shell's own buttons."
 fi
+if renamed; then
+  remove_old "$program"
+  echo 'Replaced the app installed as denial-desktop-settings.'
+fi
 echo "Installed $program"
-echo 'Open Denial Desktop Settings from the app launcher. To undo: tools/uninstall'
+echo 'Open Desktop Settings for Denial from the app launcher. To undo: tools/uninstall'

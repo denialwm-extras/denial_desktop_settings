@@ -1,4 +1,4 @@
-/// Opens Denial Desktop Settings floating and centered on desktop workspaces.
+/// Opens Desktop Settings for Denial floating and centered on desktop workspaces.
 @Plugin()
 library;
 
@@ -12,7 +12,7 @@ final class DesktopSettingsWindowRules implements ShellWindowRules {
   const DesktopSettingsWindowRules();
 
   static const rule = WindowRule(
-    appId: 'io.github.denialwm_extras.DesktopSettings',
+    appId: 'io.github.licorice_plugins.DesktopSettings',
     floating: true,
     size: Size(1000, 698),
     position: Alignment.center,

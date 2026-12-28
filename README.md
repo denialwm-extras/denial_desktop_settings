@@ -1,6 +1,6 @@
-# Denial Desktop Settings
+# Desktop Settings for Denial
 
-A separate Settings app for Denial 0.7.12. Start from **Denial Desktop Settings** in the app launcher. On a desktop there is a Quick page and a nine-section rail (Quick, General, Bar, Background, Interface, Services, Plugins, Advanced, About); the optional plugin asks Denial to open the app centered and floating at up to 1000 × 698 logical pixels. A PC window keeps its title bar, with the PC badge, dragging and Close, at every width; below 800 pixels the rail and page become one pane under it, with the Quick controls stacked above the page list. Starting Settings again after closing it opens a new window, even while earlier work is still finishing. On a phone the app opens on its own Quick settings screen, marked **Phone view**: a permanent search field, Wallpaper & style, common controls, the phone's own settings and grouped links to every other page.
+A separate Settings app for Denial 0.7.12, from [Licorice Plugins](https://github.com/licorice-plugins). Start from **Desktop Settings for Denial** in the app launcher. On a desktop there is a Quick page and a nine-section rail (Quick, General, Bar, Background, Interface, Services, Plugins, Advanced, About); the optional plugin asks Denial to open the app centered and floating at up to 1000 × 698 logical pixels. A PC window keeps its title bar, with the PC badge, dragging and Close, at every width; below 800 pixels the rail and page become one pane under it, with the Quick controls stacked above the page list. Starting Settings again after closing it opens a new window, even while earlier work is still finishing. On a phone the app opens on its own Quick settings screen, marked **Phone view**: a permanent search field, Wallpaper & style, common controls, the phone's own settings and grouped links to every other page.
 
 The native app reuses the Settings catalog and renderers from the Denial 0.7.12 package source lock. It reads the live Denial appearance and wallpapers and uses the same revisioned settings document, device services and plugin option descriptions as the original app. A change shows at once, and a change Denial refuses returns to the last confirmed value with a note. Use the title bar to move the desktop window. Use Ctrl+Tab or Ctrl+Page Up and Ctrl+Page Down to switch sections. Search includes catalog settings and discoverable plugin options. The Quick page offers direct system controls and links to the detailed pages. Pinned destinations and the recent appearance and layout history live in the app's own XDG state directory. History records only labels after a successful document update.
 
@@ -23,19 +23,19 @@ The executable accepts a page ID either bare or as `--page=<id>`, including `wif
   <img src="docs/screenshots/phone.png" width="32%" alt="The Quick settings screen in Phone view">
 </p>
 
-Real captures of the running app.
+Real captures of the running app, taken before it got its current name and logo.
 
 ## Install
 
 You need Denial 0.7.12, the build prerequisites and the two source trees listed under [Build and verify](#build-and-verify-without-a-running-denial-session).
 
 ```sh
-git clone https://github.com/denialwm-extras/denial_desktop_settings.git
+git clone https://github.com/licorice-plugins/licorice_desktop_settings.git
 git clone https://github.com/denialwm/denial-apps.git
 git -C denial-apps checkout 1a91d9e3749c487d2a04b1e8fa43e889bb9f244f
 git clone https://github.com/denialwm/gpui.git
 git -C gpui checkout 559328586ce062d375fa6e79be13d8a8468b5ac4
-cd denial_desktop_settings
+cd licorice_desktop_settings
 systemd-run --user --scope -p CPUQuota=300% -p MemoryMax=8G \
   nice -n 19 tools/build-app ../denial-apps ../gpui release
 tools/install --shell
@@ -45,8 +45,8 @@ Do not use `sudo`. With `--shell` the shell's own Settings buttons open this app
 
 | File | Purpose |
 | --- | --- |
-| `~/.local/bin/denial-desktop-settings` | The app |
-| `~/.local/share/applications/io.github.denialwm_extras.DesktopSettings.desktop` | Its launcher entry |
+| `~/.local/bin/licorice-desktop-settings` | The app |
+| `~/.local/share/applications/io.github.licorice_plugins.DesktopSettings.desktop` | Its launcher entry |
 | `~/.local/share/applications/org.denialwm.Settings.desktop` | Your own copy of the entry of Denial's Settings, which opens this app instead |
 
 With `--shell` it also adds one line to the file your login reads, described below.
@@ -55,11 +55,21 @@ With `--shell` it also adds one line to the file your login reads, described bel
 
 The plugin in `plugin/` is optional. It only makes the PC window open floating and centered. Add that folder on the Plugins page, or with `denial-plugins add "$PWD/plugin"`, and apply.
 
+### If you had it as `denial-desktop-settings`
+
+Close the app, build the new one as above and run `tools/install`. It finds the earlier install and replaces it: the old program and launcher entry go away, your pins and recent changes move along, your own Settings entry stays kept for `tools/uninstall`, and a login line that `--shell` added is rewritten. Until you log in again, the shell's own buttons reach the new app through a link under the old name; run `tools/install` or `tools/uninstall` once more after that login to remove the link.
+
+The window rule plugin has a new package name too. If you had added it, swap it from this folder:
+
+```sh
+denial-plugins remove denial_desktop_settings && denial-plugins add "$PWD/plugin" && denial-plugins apply
+```
+
 ### What opens this app after installing
 
 | You use | Opens |
 | --- | --- |
-| The app launcher, dock or home icon of Settings or Denial Desktop Settings | This app |
+| The app launcher, dock or home icon of Settings or Desktop Settings for Denial | This app |
 | The settings button of the shell's quick settings | This app |
 | Plugins that open Settings through its launcher entry | This app |
 | The desktop shell's own Settings button and shortcut, long presses in quick settings, Wi-Fi, Bluetooth, display and volume details, power, app information, and plugins that open the power page | This app with `--shell`, after logging in again; Denial's Settings without it |
@@ -94,7 +104,7 @@ CARGO_PROFILE_DEV_DEBUG=0 systemd-run --user --scope -p CPUQuota=300% -p MemoryM
 - [denial-apps 1a91d9e](https://github.com/denialwm/denial-apps/tree/1a91d9e3749c487d2a04b1e8fa43e889bb9f244f)
 - [GPUI 5593285](https://github.com/denialwm/gpui/tree/559328586ce062d375fa6e79be13d8a8468b5ac4)
 
-`verify` builds a debug app, runs the unit tests, and then opens the window on GPUI's test platform with folders and buses of its own to test scrolling, the picker, the Plugins section and plugin options. The app is written to `.build/debug/denial-desktop-settings`, or `.build/release/` for `release`. The window rule is in `plugin/`. For plugin-only checks, make a temporary copy of `plugin/` and use pub overrides pointing to the matching Denial Flutter build kit's existing `denial_sdk` and `denial_flutter_sdk` packages. Run `flutter pub get`, `flutter analyze --no-pub` and `flutter test --no-pub --concurrency=2` in that copy. The Flutter test command needs a compatible prebuilt Denial debug engine with `flutter_tester`. The release kit can run analysis.
+`verify` builds a debug app, runs the unit tests, and then opens the window on GPUI's test platform with folders and buses of its own to test scrolling, the picker, the Plugins section and plugin options. The app is written to `.build/debug/licorice-desktop-settings`, or `.build/release/` for `release`. The window rule is in `plugin/`. For plugin-only checks, make a temporary copy of `plugin/` and use pub overrides pointing to the matching Denial Flutter build kit's existing `denial_sdk` and `denial_flutter_sdk` packages. Run `flutter pub get`, `flutter analyze --no-pub` and `flutter test --no-pub --concurrency=2` in that copy. The Flutter test command needs a compatible prebuilt Denial debug engine with `flutter_tester`. The release kit can run analysis.
 
 Analysis does not show whether Denial accepts the package as a plugin. To check that without touching the session or the saved plugin selection, use a separate state folder:
 
@@ -105,7 +115,7 @@ denial-plugins --state "$state" add "$PWD/plugin"
 denial-plugins --state "$state" plan --json
 ```
 
-`plan` stops before compiling and activating. It must exit with 0 and list `denial_desktop_settings` under `discovery`.
+`plan` stops before compiling and activating. It must exit with 0 and list `licorice_desktop_settings` under `discovery`.
 
 ## Compatibility and verification boundaries
 
@@ -117,4 +127,4 @@ denial-plugins --state "$state" plan --json
 
 See PROVENANCE.md and LICENSE.md for attribution and license terms.
 
-This is not an official Denial app. Denial™ and the Denial logo are trademarks of Doctor Logix.
+Licorice Plugins is not affiliated with the Denial project, and this is not an official Denial app. Denial™ and the Denial logo are trademarks of Doctor Logix.

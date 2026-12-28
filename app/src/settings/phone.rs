@@ -1,4 +1,4 @@
-//! About Denial: the name, the ways to support the project, and its
+//! About Denial: whose app this is, the ways to support Denial, and its
 //! credits.
 //!
 //! The About phone page: the phone's model and Denial's version at the top,
@@ -7,13 +7,24 @@
 //! here or on the Bluetooth page; everything else is read, not set.
 
 use denial_look::words::{Language, language};
+use denial_look::{Appearance, INSET};
 use denial_look_gpui::{Icon, control_fill, icon, island, solid};
-use gpui::{Context, Div, FontWeight, SharedString, div, prelude::*, px};
+use gpui::{Context, Div, FontWeight, SharedString, div, prelude::*, px, svg};
 
 use super::parts::{ROW_GAP, ROW_PAD, TILE};
 use super::{Layer, Settings};
 use crate::about;
 use crate::wording::{fill, machine, say, tr};
+
+/// The Licorice Plugins logo on one line, as two layers of one drawing: the
+/// cord, and the rest.
+const LOCKUP_CORD: &[u8] = include_bytes!("../../assets/licorice-lockup-layer-cord.svg");
+const LOCKUP_INK: &[u8] = include_bytes!("../../assets/licorice-lockup-layer-ink.svg");
+/// The lockup's width over its height.
+const LOCKUP_ASPECT: f32 = 1650.0 / 226.0;
+/// The logo's cord and ink, on light and on dark.
+const ON_LIGHT: (u32, u32) = (0xCF2342, 0x2B1A1E);
+const ON_DARK: (u32, u32) = (0xFF6B7F, 0xFFE9D2);
 
 /// Where Denial is supported, as its website's support page has them.
 pub(super) const SPONSOR_PAGE: &str = "https://sponsor.denialwm.org/en";
@@ -62,7 +73,7 @@ const HELP: &[Link] = &[
     (
         "about-report",
         Icon::Alert,
-        "Report what breaks",
+        "Report what breaks in Denial",
         "Test on your hardware and say what went wrong",
         ISSUES,
     ),
@@ -77,23 +88,36 @@ const BUILT_ON: &[(&str, &str)] = &[
 ];
 
 impl Settings {
-    /// About Denial: the name, how to support the project, and who
-    /// and what it comes from.
+    /// About Denial: whose app this is, how to support Denial, and who
+    /// and what Denial comes from.
     pub(super) fn about_denial_page(
         &self,
+        width: f32,
         layer: Layer,
         cx: &mut Context<Self>,
     ) -> Vec<Div> {
         let live = layer.live();
+        let lockup_width = (width - 2.0 * (INSET + ROW_PAD)).clamp(1.0, 420.0);
         let secondary = solid(self.look.palette.secondary);
         let hero = island(&self.look)
             .px(px(ROW_PAD))
-            .py(px(40.))
+            .py(px(32.))
             .flex()
-            .justify_center()
-            .text_size(px(40.))
-            .font_weight(FontWeight::BOLD)
-            .child("Denial");
+            .flex_col()
+            .items_center()
+            .text_center()
+            .gap(px(6.))
+            .child(self.lockup(lockup_width).mb(px(14.)))
+            .child(
+                div()
+                    .text_size(px(20.))
+                    .font_weight(FontWeight::BOLD)
+                    .child("Desktop Settings for Denial"),
+            )
+            .child(div().text_size(px(14.)).text_color(secondary).child(say(
+                "Made by Licorice Plugins, not by Denial. The links and credits below are \
+                 Denial's.",
+            )));
 
         let free = div()
             .p(px(ROW_PAD))
@@ -157,15 +181,41 @@ impl Settings {
 
         vec![
             hero,
-            self.chip_row("Support"),
+            self.chip_row("Support Denial"),
             support,
             self.chip_row("No money? It still helps"),
             help,
-            self.chip_row("Credits"),
+            self.chip_row("Credits for Denial"),
             author,
-            self.chip_row("Built on"),
+            self.chip_row("Denial is built on"),
             built_on,
         ]
+    }
+
+    /// The Licorice Plugins logo, `width` wide.
+    fn lockup(&self, width: f32) -> gpui::Stateful<Div> {
+        let (cord, ink) = match self.look.appearance {
+            Appearance::Light => ON_LIGHT,
+            Appearance::Dark => ON_DARK,
+        };
+        let layer = |drawing: &'static [u8], tint: u32| {
+            svg()
+                .data(drawing)
+                .absolute()
+                .inset_0()
+                .text_color(solid(tint))
+        };
+        div()
+            .id("licorice-lockup")
+            .debug_selector(|| "licorice-lockup".into())
+            .role(gpui::Role::Image)
+            .aria_label("Licorice Plugins")
+            .relative()
+            .flex_none()
+            .w(px(width))
+            .h(px(width / LOCKUP_ASPECT))
+            .child(layer(LOCKUP_INK, ink))
+            .child(layer(LOCKUP_CORD, cord))
     }
 
     /// A row that opens `link`'s page in the browser.

@@ -1,10 +1,10 @@
-import 'package:denial_desktop_settings/denial_desktop_settings.dart';
+import 'package:licorice_desktop_settings/licorice_desktop_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the rule targets the new app and floats it at the center', () {
     expect(DesktopSettingsWindowRules.rule.toJson(), {
-      'appId': 'io.github.denialwm_extras.DesktopSettings',
+      'appId': 'io.github.licorice_plugins.DesktopSettings',
       'title': null,
       'output': null,
       'workspace': null,

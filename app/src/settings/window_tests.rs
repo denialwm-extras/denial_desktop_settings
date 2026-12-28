@@ -746,3 +746,35 @@ fn titles_rows_and_search_name_the_machine() {
         .unwrap();
     }
 }
+
+#[test]
+#[ignore = "opens a window; tools/build-app runs it in a private session"]
+fn the_logo_keeps_its_shape_and_fits_every_window() {
+    let mut cx = app();
+    for (device, width) in [
+        (Device::Pc, 1000.),
+        (Device::Pc, 320.),
+        (Device::Phone, 360.),
+        (Device::Phone, 280.),
+    ] {
+        let view = opened(&mut cx, device, (width, 698.));
+        let page = catalog::listed()
+            .find(|page| page.id == "about-denial")
+            .unwrap();
+        view.update(&mut cx, |view, window, cx| {
+            view.open(Screen::Page(page), window, cx)
+        })
+        .unwrap();
+        settle(&mut cx, view);
+        let logo = cx
+            .update_window(view.into(), |_, window, _| {
+                window.debug_bounds("licorice-lockup")
+            })
+            .unwrap()
+            .expect("the logo is not drawn");
+        let (wide, high) = (f32::from(logo.size.width), f32::from(logo.size.height));
+        assert!((wide / high - 1650. / 226.).abs() < 0.1, "{wide} by {high}");
+        assert!(high >= 24., "{high} high in a window {width} wide");
+        assert!(f32::from(logo.origin.x) >= 0. && f32::from(logo.right()) <= width);
+    }
+}
