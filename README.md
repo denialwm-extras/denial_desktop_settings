@@ -10,6 +10,21 @@ The executable accepts a page ID either bare or as `--page=<id>`, including `wif
 
 **Plugins.** This is the Plugins page of Denial's own Settings, with the same page source. On a PC it has its own item in the rail; on a phone it is under System, as in Denial's own Settings. It appears when the plugin manager is available or a running plugin has options, which is Denial's rule. Switches on this page take effect with Apply; the options of a plugin are saved directly.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/quick.png" width="49%" alt="The Quick page: theme, accent, surfaces and bar position">
+  <img src="docs/screenshots/accent-picker.png" width="49%" alt="The accent colour picker with a colour field, a hue strip and a hex field">
+  <img src="docs/screenshots/wallpaper-style.png" width="49%" alt="The Wallpaper and style page">
+  <img src="docs/screenshots/desktop-layout.png" width="49%" alt="The Desktop layout page">
+  <img src="docs/screenshots/plugins.png" width="49%" alt="The Plugins page">
+  <img src="docs/screenshots/shortcuts.png" width="49%" alt="The Shortcuts page">
+  <img src="docs/screenshots/search.png" width="49%" alt="Search results for blur, with plugin options first">
+  <img src="docs/screenshots/phone.png" width="32%" alt="The Quick settings screen in Phone view">
+</p>
+
+Real captures of the running app.
+
 ## Install
 
 You need Denial 0.7.12, the build prerequisites and the two source trees listed under [Build and verify](#build-and-verify-without-a-running-denial-session).
