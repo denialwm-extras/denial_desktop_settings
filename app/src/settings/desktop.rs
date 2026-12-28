@@ -2,14 +2,13 @@
 //! remain shared with the phone view.
 
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock};
 
+use denial_look::HOVER_FILL;
 use denial_look::mobile::TOUCH;
-use denial_look::{Appearance, HOVER_FILL};
 use denial_look_gpui::{Icon, color, control_fill, icon, solid};
 use gpui::{
-    Context, Div, FontWeight, Image, ImageFormat, MouseButton, ObjectFit, SharedString, div, img,
-    linear_color_stop, linear_gradient, prelude::*, px,
+    Context, Div, FontWeight, MouseButton, ObjectFit, SharedString, div, img, linear_color_stop,
+    linear_gradient, prelude::*, px,
 };
 use serde::{Deserialize, Serialize};
 
@@ -18,25 +17,6 @@ use super::phone_home::Device;
 use super::{Layer, Screen, Settings, wallpapers::Target};
 use crate::wording::say;
 use crate::{catalog, denial, wallpaper};
-
-/// The title bar's mark is smaller in a window this wide or narrower.
-const NARROW_BAR: f32 = 440.;
-
-/// Denial's mark for the resolved appearance, its colours as the file has
-/// them: `svg()` would paint it in one.
-pub(super) fn brand_mark(appearance: Appearance) -> Arc<Image> {
-    static DARK: LazyLock<Arc<Image>> =
-        LazyLock::new(|| mark(include_bytes!("../../assets/denial-mark-small-dark.svg")));
-    static LIGHT: LazyLock<Arc<Image>> =
-        LazyLock::new(|| mark(include_bytes!("../../assets/denial-mark-mono.svg")));
-    fn mark(bytes: &[u8]) -> Arc<Image> {
-        Arc::new(Image::from_bytes(ImageFormat::SVG, bytes.to_vec()))
-    }
-    match appearance {
-        Appearance::Dark => DARK.clone(),
-        Appearance::Light => LIGHT.clone(),
-    }
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Category {
@@ -315,11 +295,8 @@ impl Settings {
                         .child("Phone view"),
                 )
         } else {
-            let narrow = self.window_pixels.0 as f32 / self.scale <= NARROW_BAR;
-            let (mark, gap) = if narrow { (19., 5.) } else { (27., 8.) };
-            name.on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
-                .gap(px(gap))
-                .child(img(brand_mark(look.appearance)).size(px(mark)).flex_none())
+            name.pl(px(6.))
+                .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
                 .child(label)
                 .child(
                     badge

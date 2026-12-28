@@ -2081,7 +2081,7 @@ impl Settings {
                 Content::Environment => self.environment_page(width, layer, cx),
                 Content::Shortcuts => self.shortcuts_page(layer, cx),
                 Content::About => self.about_page(layer, cx),
-                Content::AboutDenial => self.about_denial_page(width, layer, cx),
+                Content::AboutDenial => self.about_denial_page(layer, cx),
                 Content::Storage => self.storage_page(),
                 Content::Apps(sections) => self.apps_page(sections, layer, cx),
                 Content::Android(sections) => self.android_page(sections, layer, cx),

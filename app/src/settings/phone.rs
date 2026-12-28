@@ -1,4 +1,4 @@
-//! About Denial: the wordmark, the ways to support the project, and its
+//! About Denial: the name, the ways to support the project, and its
 //! credits.
 //!
 //! The About phone page: the phone's model and Denial's version at the top,
@@ -7,26 +7,13 @@
 //! here or on the Bluetooth page; everything else is read, not set.
 
 use denial_look::words::{Language, language};
-use denial_look::{Appearance, INSET};
 use denial_look_gpui::{Icon, control_fill, icon, island, solid};
-use gpui::{Context, Div, FontWeight, SharedString, div, prelude::*, px, svg};
+use gpui::{Context, Div, FontWeight, SharedString, div, prelude::*, px};
 
 use super::parts::{ROW_GAP, ROW_PAD, TILE};
 use super::{Layer, Settings};
 use crate::about;
 use crate::wording::{fill, machine, say, tr};
-
-/// Denial's horizontal lockup, the mark beside the wordmark, as two layers of
-/// one drawing: what the brand kit draws in lavender, and the rest.
-const LOCKUP_LAVENDER: &[u8] = include_bytes!("../../assets/denial-lockup-lavender.svg");
-const LOCKUP_INK: &[u8] = include_bytes!("../../assets/denial-lockup-ink.svg");
-/// The lockup's width over its height.
-const LOCKUP_ASPECT: f32 = 522.32 / 130.0;
-/// The brand kit's colors: the crescent and the final l, the strokes and
-/// letters on light, and on dark.
-const LAVENDER: u32 = 0xC7B7FA;
-const INK: u32 = 0x1D1B27;
-const MIST: u32 = 0xF0EEF5;
 
 /// Where Denial is supported, as its website's support page has them.
 pub(super) const SPONSOR_PAGE: &str = "https://sponsor.denialwm.org/en";
@@ -90,23 +77,23 @@ const BUILT_ON: &[(&str, &str)] = &[
 ];
 
 impl Settings {
-    /// About Denial: the wordmark, how to support the project, and who
+    /// About Denial: the name, how to support the project, and who
     /// and what it comes from.
     pub(super) fn about_denial_page(
         &self,
-        width: f32,
         layer: Layer,
         cx: &mut Context<Self>,
     ) -> Vec<Div> {
         let live = layer.live();
-        let wordmark_width = (width - 2.0 * (INSET + ROW_PAD)).clamp(1.0, 560.0);
         let secondary = solid(self.look.palette.secondary);
         let hero = island(&self.look)
             .px(px(ROW_PAD))
             .py(px(40.))
             .flex()
             .justify_center()
-            .child(self.wordmark(wordmark_width));
+            .text_size(px(40.))
+            .font_weight(FontWeight::BOLD)
+            .child("Denial");
 
         let free = div()
             .p(px(ROW_PAD))
@@ -179,38 +166,6 @@ impl Settings {
             self.chip_row("Built on"),
             built_on,
         ]
-    }
-
-    /// Denial's logo, `width` wide: the mark beside the wordmark, as the
-    /// brand kit lays them out. The crescent and the final l are lavender;
-    /// the strokes and the letters ink on light, mist on dark.
-    pub(super) fn wordmark(&self, width: f32) -> gpui::Stateful<Div> {
-        let ink = match self.look.appearance {
-            Appearance::Light => INK,
-            Appearance::Dark => MIST,
-        };
-        div()
-            .id("denial-wordmark")
-            .role(gpui::Role::Image)
-            .aria_label("Denial")
-            .relative()
-            .flex_none()
-            .w(px(width))
-            .h(px(width / LOCKUP_ASPECT))
-            .child(
-                svg()
-                    .data(LOCKUP_INK)
-                    .absolute()
-                    .inset_0()
-                    .text_color(solid(ink)),
-            )
-            .child(
-                svg()
-                    .data(LOCKUP_LAVENDER)
-                    .absolute()
-                    .inset_0()
-                    .text_color(solid(LAVENDER)),
-            )
     }
 
     /// A row that opens `link`'s page in the browser.

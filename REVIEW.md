@@ -49,7 +49,7 @@ A live Denial session, a real phone, and colour changes on a real screen. None o
 | Any accent colour | Custom used to open a hex-only text dialog. `settings/accent.rs` is now the one picker for the Custom tile, the seventh swatch and the Custom accent colour row in Appearance. Presets stay. Apply makes one write of source and colour together. | Tests: dragging, typing and cancelling; Apply writes once and a refused write keeps the card and draft. Renders `picker-*.png`, `pc-free-accent.png`. |
 | A visible Plugins section | The page was there, one level down in Advanced on a PC and in System on a phone. It now has a rail item between Services and Advanced. | Test: the item opens the page directly. See the comparison below. |
 | Settings opens the new app | `tools/install` writes a user-level entry for `org.denialwm.Settings.desktop`; `tools/uninstall` undoes it. | See Callers and Install below. |
-| Denial mark in the PC title bar | `brand_mark` in `settings/desktop.rs` draws the unmodified SVGs with `img()`: 27 px and an 8 px gap, or 19 and 5 px at widths up to 440. | Compared with the same SVG drawn by librsvg, the mean difference per channel is at most 0.23%, and the largest, 7.5%, is on antialiased edges. Renders `pc-dark.png`, `pc-light.png`, `pc-440-*.png`. |
+| No Denial mark in the title bar | The title bar shows the app's name only. The mark and the wordmark of Denial are not in this app. | `app/assets` is gone and `PROVENANCE.md` says so. |
 | Width | The Plugins page and the option pages use up to 960 px, as in Denial's Settings. Other pages keep 600. | Renders at window widths 1000 and 1700. |
 
 ### Plugins compared with Denial's Settings

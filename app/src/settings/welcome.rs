@@ -33,9 +33,8 @@ const SCROLLS: [&str; 5] = [
     "welcome-support",
 ];
 
-/// The widest a step's column gets, and how wide the wordmark is.
+/// The widest a step's column gets.
 const COLUMN: f32 = 760.0;
-const WORDMARK: f32 = 336.0;
 
 /// A command at the bottom is this wide at most.
 const COMMAND: f32 = 240.0;
@@ -316,12 +315,7 @@ impl Settings {
 
     fn welcome_start(&self) -> Vec<Div> {
         vec![
-            div()
-                .pt(px(48.))
-                .pb(px(24.))
-                .flex()
-                .justify_center()
-                .child(self.wordmark(WORDMARK)),
+            div().h(px(48.)),
             self.welcome_intro(
                 "Welcome to Denial",
                 "Make yourself at home. We will walk through the essential shortcuts, help \
@@ -663,12 +657,7 @@ impl Settings {
                     )),
             );
         vec![
-            div()
-                .pt(px(24.))
-                .pb(px(8.))
-                .flex()
-                .justify_center()
-                .child(self.wordmark(WORDMARK)),
+            div().h(px(24.)),
             self.welcome_intro(
                 "Help Denial become what comes next.",
                 "Denial is built with care, curiosity, and the belief that a desktop can be \
